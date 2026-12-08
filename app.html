@@ -108,6 +108,10 @@
   .item .pct { font-size: 13px; color: #8e8e93; width: 50px; text-align: right; flex: none; }
   .item .chev { color: #636366; font-size: 22px; flex: none; }
   .item.off { opacity: .45; }
+  .item .am .lan1 { display: block; font-size: 11px; font-weight: 500; color: #ffd60a; margin-top: 2px; }
+  .lan1Dau { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 0 2px; }
+  .lan1Dau h2 { margin: 0; }
+  .lan1Dau b { color: #ffd60a; font-size: 18px; }
   .item.off .am { text-decoration: line-through; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   /* Chi tiết một danh mục: tiêu đề dính trên cùng, biểu đồ cột theo tháng/năm cuộn ngang, danh sách theo ngày */
@@ -162,6 +166,14 @@
   .toggle input { width: 22px; height: 22px; -webkit-appearance: checkbox; appearance: auto; padding: 0; }
   /* Nút Lưu trên đầu bảng sửa, bên trái ✕ */
   .sheet .head > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Bảng sửa khoản chi: toàn màn hình (dưới thanh trạng thái), tiêu đề + Lưu dính trên cùng, thêm Lưu ở đáy */
+  #sheet { background: #000; }
+  #sheet .body { top: var(--tren); max-height: none; border-radius: 0; padding-bottom: max(30px, env(safe-area-inset-bottom)); }
+  #sheet .head { position: sticky; top: -16px; z-index: 3; background: #1c1c1e; margin: -16px -16px 6px; padding: 10px 16px 8px; }
+  #shNut { margin-top: 22px; }
+  /* Ít dùng: loại khoản từ email khỏi mọi tổng (cột Tính) — chỉ là dòng chữ nhỏ dưới cùng */
+  #shBoTinh { display: block; margin: 18px auto 0; padding: 8px 12px; font-size: 13px; color: #8e8e93; text-decoration: underline; }
+  .toggle small { display: block; color: #8e8e93; font-size: 13px; margin-top: 2px; }
   .sheet .head .luu { width: auto; height: 34px; padding: 0 18px; margin: 0 6px 0 10px; border-radius: 17px; background: #ff6b3d; color: #fff; font-size: 16px; font-weight: 600; flex: none; }
   /* Ô tiền: bấm vào mở bàn phím số riêng (có phím 000), không mở bàn phím iOS */
   input.tienO { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; caret-color: transparent; cursor: pointer; }
@@ -306,9 +318,9 @@
     <div class="row"><span class="lbl">Ghi chú</span><input id="shGhiChu" placeholder="Chưa nhập vào" autocomplete="off"></div>
     <h2>Danh mục</h2>
     <div class="grid sm" id="shGrid"></div>
-    <label class="toggle" id="shNhoBox"><input type="checkbox" id="shNho"> <span id="shNhoChu"></span></label>
-    <label class="toggle" id="shTinhBox"><input type="checkbox" id="shTinh"> Tính vào chi tiêu</label>
-    <div class="btns" id="shNut"><button class="danger" id="shXoa">Xóa</button></div>
+    <label class="toggle" id="shMotLanBox"><input type="checkbox" id="shMotLan"><span>Khoản chi 1 lần<small>Không tính vào chi tiêu hàng tháng, vẫn tính vào cả năm</small></span></label>
+    <div class="btns" id="shNut"><button class="danger" id="shXoa">Xóa</button><button class="primary" id="shLuuDuoi">Lưu</button></div>
+    <button id="shBoTinh"></button>
   </div>
 </div>
 
@@ -388,6 +400,8 @@
   function laTay(g) { return g.id.indexOf('TAY-') === 0; }
   /** Chi thật = số tiền − phần người khác đã trả lại (cột M "Hoàn lại"). Mọi tổng đều dùng số này. */
   function thuc(g) { return g.tien - (g.hoan || 0); }
+  /** Khoản chi 1 lần (cột O): không vào chi tiêu hàng tháng (Lịch, Báo cáo tháng), vẫn vào cả năm. Tính = FALSE: không vào đâu cả. */
+  function tinhThang(g) { return g.tinh && !g.motLan; }
   function icon(ten) { for (var i = 0; i < DM.length; i++) if (DM[i].ten === ten) return DM[i].icon; return '🏷️'; }
   function soTuO(s) { return Number(String(s).replace(/\D/g, '')) || 0; }
   function nhapTien(inp) { inp.addEventListener('input', function () { var so = soTuO(inp.value); inp.value = so ? tien(so) : ''; }); }
@@ -580,7 +594,7 @@
     return n.ds.filter(function (g) { return g.t >= a && g.t < b; });
   }
   function vanTay(ds) {
-    return JSON.stringify(ds.map(function (g) { return [g.id, g.t, g.tien, g.hoan || 0, g.dm, g.tinh, g.chiTiet, g.ghiChu, g.doiTac, g.nguon, g.moTa || '']; })
+    return JSON.stringify(ds.map(function (g) { return [g.id, g.t, g.tien, g.hoan || 0, g.dm, g.tinh, g.chiTiet, g.ghiChu, g.doiTac, g.nguon, g.moTa || '', !!g.motLan]; })
       .sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }));
   }
   /** Tải cả năm y nếu chưa có hoặc cũ hơn TUOI. Có thay đổi thì vẽ lại màn hình đang mở. */
@@ -616,6 +630,7 @@
     if (d.ghiChu !== undefined) { if (laTay(g)) g.chiTiet = String(d.ghiChu).trim(); else g.ghiChu = String(d.ghiChu).trim(); }
     if (d.moTa !== undefined) g.moTa = String(d.moTa).replace(/\s+/g, ' ').trim();
     if (d.tinh !== undefined) g.tinh = !!d.tinh;
+    if (d.motLan !== undefined) g.motLan = !!d.motLan;
   }
   function apDung(ds, op, y) {
     if (op.loai === 'ghi') {
@@ -1063,7 +1078,8 @@
     var it = el('div', 'item' + (g.tinh ? '' : ' off'));
     it.innerHTML = '<span class="ic">' + esc(icon(g.dm)) + '</span><div class="tx"><div class="t1">' + esc(t1) + '</div><div class="t2">'
       + esc(t2) + '</div></div><span class="am">' + tien(thuc(g)) + 'đ'
-      + (g.hoan ? '<small class="hoan">↩ ' + tien(g.hoan) + 'đ</small>' : '') + '</span><span class="chev">›</span>';
+      + (g.hoan ? '<small class="hoan">↩ ' + tien(g.hoan) + 'đ</small>' : '') + (g.motLan && g.tinh ? '<small class="lan1">Chi 1 lần</small>' : '')
+      + '</span><span class="chev">›</span>';
     it.onclick = function () { moSua(g); };
     return it;
   }
@@ -1084,7 +1100,7 @@
       veLuoiLich(tu, {});
     } else {
       var theoNgay = {}, tong = 0;
-      ds.forEach(function (g) { if (g.tinh) { theoNgay[g.d.getDate()] = (theoNgay[g.d.getDate()] || 0) + thuc(g); tong += thuc(g); } });
+      ds.forEach(function (g) { if (tinhThang(g)) { theoNgay[g.d.getDate()] = (theoNgay[g.d.getDate()] || 0) + thuc(g); tong += thuc(g); } });
       veLuoiLich(tu, theoNgay);
       $('#lichTong').textContent = tien(tong) + 'đ';
       veDanhSachNgay(ds);
@@ -1121,7 +1137,7 @@
       var k = ymd(g.d), n = nhom[nhom.length - 1];
       if (!n || n.k !== k) { n = { k: k, d: g.d, ds: [], tong: 0 }; nhom.push(n); }
       n.ds.push(g);
-      if (g.tinh) n.tong += thuc(g);
+      if (tinhThang(g)) n.tong += thuc(g);
     });
     nhom.forEach(function (n) {
       var h = el('div', 'dayh', '<span>' + dmy(n.d) + ' (' + THU[n.d.getDay()] + ')</span><span>' + tien(n.tong) + 'đ</span>');
@@ -1159,19 +1175,32 @@
       $('#bcDS').innerHTML = '<div class="loading">Đang tải…</div>';
       return;
     }
-    var theoDm = {}, tong = 0;
-    ds.forEach(function (g) { if (!g.tinh) return; tong += thuc(g); (theoDm[g.dm] = theoDm[g.dm] || { ten: g.dm, tien: 0, ds: [] }); theoDm[g.dm].tien += thuc(g); theoDm[g.dm].ds.push(g); });
+    var theoDm = {}, tong = 0, motLan = [], tongML = 0;
+    ds.forEach(function (g) {
+      if (g.tinh && g.motLan) { motLan.push(g); tongML += thuc(g); }
+      if (!(nam ? g.tinh : tinhThang(g))) return;
+      tong += thuc(g); (theoDm[g.dm] = theoDm[g.dm] || { ten: g.dm, tien: 0, ds: [] }); theoDm[g.dm].tien += thuc(g); theoDm[g.dm].ds.push(g); });
     var arr = Object.keys(theoDm).map(function (k) { return theoDm[k]; }).sort(function (a, b) { return b.tien - a.tien; });
     arr.forEach(function (x, i) { x.mau = MAU[i % MAU.length]; });
     $('#bcTong').textContent = tien(tong) + 'đ';
     $('#bcDonut').innerHTML = veDonut(arr, tong);
     var box = $('#bcDS');
     box.innerHTML = '';
-    if (!arr.length) { box.innerHTML = '<div class="empty">Chưa có khoản chi</div>'; return; }
+    if (!arr.length) box.innerHTML = '<div class="empty">Chưa có khoản chi</div>';
     arr.forEach(function (x) {
       var it = el('div', 'item', '<span class="dot" style="background:' + x.mau + '"></span><span class="ic">' + esc(icon(x.ten)) + '</span><div class="tx"><div class="t1">'
         + esc(x.ten) + '</div></div><span class="am">' + tien(x.tien) + 'đ</span><span class="pct">' + (x.tien / tong * 100).toFixed(1).replace('.', ',') + '%</span><span class="chev">›</span>');
       it.onclick = function () { moChiTietDm(x.ten, x.mau); };
+      box.appendChild(it);
+    });
+    // Mục riêng "Chi 1 lần": tháng → không nằm trong tổng ở trên; năm → đã nằm trong tổng và các danh mục
+    if (!motLan.length) return;
+    box.appendChild(el('div', 'lan1Dau', '<h2>Chi 1 lần</h2><b>' + tien(tongML) + 'đ</b>'));
+    box.appendChild(el('div', 'muted', nam ? 'Đã tính vào tổng chi tiêu năm ở trên.' : 'Không tính vào chi tiêu tháng. Vẫn tính vào chi tiêu năm.'));
+    motLan.sort(function (a, b) { return b.t - a.t; }).forEach(function (g) {
+      var it = dongGD(g, true), t1 = it.querySelector('.t1');
+      if (!t1.textContent) t1.textContent = g.dm;
+      it.querySelector('.t2').textContent += ' · ' + g.dm;
       box.appendChild(it);
     });
   }
@@ -1202,11 +1231,12 @@
   }
   function veChiTietDm() {
     var c = S.ct, nam = c.nam, tong = {}, dauDl = null, kChon = khoaKy(c.chon, nam);
+    var tinh = nam ? function (g) { return g.tinh; } : tinhThang;   // cột theo tháng: bỏ khoản chi 1 lần
     Object.keys(NAM).forEach(function (y) {
       NAM[y].ds.forEach(function (g) {
         var k = khoaKy(g.d, nam);
         if (dauDl === null || k < dauDl) dauDl = k;
-        if (g.tinh && g.dm === c.ten) tong[k] = (tong[k] || 0) + thuc(g);
+        if (tinh(g) && g.dm === c.ten) tong[k] = (tong[k] || 0) + thuc(g);
       });
     });
     // Từ tháng có dữ liệu sớm nhất (ít nhất 6 tháng / 3 năm) đến tháng hiện tại
@@ -1256,7 +1286,7 @@
     if (!NAM[c.chon.getFullYear()]) { taiNam(c.chon.getFullYear()); box.innerHTML = '<div class="loading">Đang tải…</div>'; return; }
     taiNam(c.chon.getFullYear());
     var ds = [];
-    Object.keys(NAM).forEach(function (yy) { NAM[yy].ds.forEach(function (g) { if (g.tinh && g.dm === c.ten && khoaKy(g.d, nam) === kChon) ds.push(g); }); });
+    Object.keys(NAM).forEach(function (yy) { NAM[yy].ds.forEach(function (g) { if (tinh(g) && g.dm === c.ten && khoaKy(g.d, nam) === kChon) ds.push(g); }); });
     if (!ds.length) { box.innerHTML = '<div class="empty">Không có khoản chi</div>'; return; }
     ds.sort(function (a, b) { return b.t - a.t; });
     var nhom = [];
@@ -1302,13 +1332,11 @@
     $('#shMoTaBox').style.display = laTay(g) ? 'none' : '';
     $('#shMoTa').value = moTa(g);
     $('#shMoTa').placeholder = moTaTuDong(g) || 'Chi tiết khoản chi';
-    S.moNguoi = laCK(g) ? nguoiNhan(g) : '';
-    $('#shNho').checked = false;
-    veNho();
-    veLuoi($('#shGrid'), g.dm, function (t) { S.moDm = t; $('#shTitle').textContent = icon(t) + ' ' + t; veNho(); });
-    $('#shTinh').checked = g.tinh;
-    $('#shTinhBox').style.display = laTay(g) ? 'none' : '';
-    $('#shNut').style.display = laTay(g) ? '' : 'none';
+    veLuoi($('#shGrid'), g.dm, function (t) { S.moDm = t; $('#shTitle').textContent = icon(t) + ' ' + t; });
+    $('#shMotLan').checked = !!g.motLan;
+    $('#shXoa').style.display = laTay(g) ? '' : 'none';   // khoản từ email không xóa được (lần quét sau ghi lại)
+    $('#shBoTinh').style.display = laTay(g) ? 'none' : '';  // thay cho Xóa: bỏ khỏi mọi tổng (Tính = FALSE)
+    $('#shBoTinh').textContent = g.tinh ? 'Không tính khoản này' : 'Tính lại khoản này vào chi tiêu';
     $('#shXoa').textContent = 'Xóa';
     $('#sheet').classList.add('on');
     $('#sheet .body').scrollTop = 0;
@@ -1317,12 +1345,6 @@
   function laCK(g) { return /^(CAKE|CK)-/.test(g.id); }
   function nguoiNhan(g) { return String(g.doiTac).split(' · ')[0].trim(); }
   function moTaTuDong(g) { var m = g.moTa; g.moTa = ''; var kq = moTa(g); g.moTa = m; return kq; }
-  /** Chuyển khoản: "Nhớ người nhận" → luật Người nhận, lần sau chuyển cho người này tự vào danh mục đang chọn. */
-  function veNho() {
-    var ten = S.moNguoi;
-    $('#shNhoBox').style.display = ten && S.moDm && S.moDm !== CHUA ? '' : 'none';
-    $('#shNhoChu').innerHTML = 'Nhớ người nhận: lần sau chuyển cho <b>' + esc(ten) + '</b> tự vào <b>' + esc(S.moDm || '') + '</b>';
-  }
   $('#shDong').onclick = dongSua;
   $('#sheet').onclick = function (e) { if (e.target.id === 'sheet') dongSua(); };
   nhapTien($('#shTien'));
@@ -1335,24 +1357,31 @@
   }
   $('#shTien').addEventListener('input', veThuc);
   $('#shHoan').addEventListener('input', veThuc);
-  $('#shLuu').onclick = function () {
+  $('#shLuu').onclick = $('#shLuuDuoi').onclick = function () {
     dongPhim();
     var g = S.mo, so = soTuO($('#shTien').value), hoan = soTuO($('#shHoan').value);
     if (!so) return toast('Nhập số tiền', true);
     if (hoan > so) return toast('Hoàn lại lớn hơn tiền chi', true);
     var d = { soTien: so, danhMuc: S.moDm, ghiChu: $('#shGhiChu').value };
     if (hoan !== (g.hoan || 0)) d.hoanLai = hoan;
+    if ($('#shMotLan').checked !== !!g.motLan) d.motLan = $('#shMotLan').checked;
     if (!laTay(g)) {
-      d.tinh = $('#shTinh').checked;
       var mt = $('#shMoTa').value.replace(/\s+/g, ' ').trim();
       if (mt === moTaTuDong(g)) mt = '';   // giống chi tiết tự động thì không lưu (cột N để trống)
       if (mt !== (g.moTa || '')) d.moTa = mt;
     }
-    var nho = $('#shNhoBox').style.display !== 'none' && $('#shNho').checked
-      ? { tuKhoa: S.moNguoi, danhMuc: S.moDm, loai: LOAI_NN, ghiChu: '' } : null;
     dongSua();
     thucHien({ loai: 'sua', id: g.id, d: d });
-    if (nho) luuLuat(nho, null, 'Đã lưu · nhớ ' + nho.tuKhoa + ' → ' + nho.danhMuc); else toast('Đã lưu');
+    toast(d.motLan === undefined ? 'Đã lưu' : d.motLan ? 'Đã lưu · chi 1 lần, không tính vào tháng' : 'Đã lưu · tính lại vào chi tiêu tháng');
+  };
+  /** Khoản từ email: bỏ / tính lại (cột Tính) ngay, không cần Lưu; có Hoàn tác. */
+  $('#shBoTinh').onclick = function () {
+    var g = S.mo, tinh = !g.tinh;
+    dongSua();
+    thucHien({ loai: 'sua', id: g.id, d: { tinh: tinh } });
+    toast(tinh ? 'Đã tính lại khoản này' : 'Đã bỏ tính khoản này', false, {
+      chu: 'Hoàn tác', lam: function () { thucHien({ loai: 'sua', id: g.id, d: { tinh: !tinh } }); toast('Đã hoàn tác'); },
+    });
   };
   $('#shXoa').onclick = function () {
     if (!S.xoaLan) { S.xoaLan = 1; $('#shXoa').textContent = 'Chạm lần nữa để xóa'; return; }
@@ -1381,14 +1410,16 @@
     gy.innerHTML = '';
     if (PL.goiY.length) {
       gy.appendChild(el('div', 'plDau', '<h2>💡 Gợi ý (' + PL.goiY.length + ')</h2>'));
-      gy.appendChild(el('div', 'muted', 'Các khoản này đã được chọn cùng danh mục nhiều lần. Lưu luật để lần sau tự phân loại.'));
+      gy.appendChild(el('div', 'muted', 'Các khoản này đã được chọn cùng danh mục từ 3 lần. 👤 Chuyển khoản cho cùng người nhận: bấm Ghi nhớ để lần sau tự vào danh mục đó.'));
       PL.goiY.forEach(function (g) {
         var c = el('div', 'gy', '<div class="tren"><span class="ic">' + esc(icon(g.danhMuc)) + '</span><div class="tx"><div class="t1">'
           + esc((g.loai === LOAI_GRAB ? '→ ' : '') + g.noi) + '</div><div class="t2">' + esc(nhanLoai(g.loai)) + ' · ' + g.so + '/' + g.tong
-          + ' lần là <b>' + esc(g.danhMuc) + '</b></div></div></div><div class="nut"><button class="bo">Bỏ qua</button><button class="sua">Sửa</button><button class="luu">Lưu luật</button></div>');
+          + ' lần là <b>' + esc(g.danhMuc) + '</b></div></div></div><div class="nut"><button class="bo">Bỏ qua</button><button class="sua">Sửa</button><button class="luu">' + (g.loai === LOAI_NN ? 'Ghi nhớ' : 'Lưu luật') + '</button></div>');
         c.querySelector('.bo').onclick = function () { guiPhanLoai('apiBoGoiY', { ma: g.ma }, 'Đã bỏ qua gợi ý', function () { boGoiY(g.ma); }); };
         c.querySelector('.sua').onclick = function () { moLuat(null, { tuKhoa: g.noi, danhMuc: g.danhMuc, loai: g.loai, ghiChu: '' }); };
-        c.querySelector('.luu').onclick = function () { luuLuat({ tuKhoa: g.noi, danhMuc: g.danhMuc, loai: g.loai, ghiChu: '' }, null); };
+        c.querySelector('.luu').onclick = function () {
+          luuLuat({ tuKhoa: g.noi, danhMuc: g.danhMuc, loai: g.loai, ghiChu: '' }, null, g.loai === LOAI_NN ? 'Đã nhớ ' + g.noi + ' → ' + g.danhMuc : null);
+        };
         gy.appendChild(c);
       });
     }
