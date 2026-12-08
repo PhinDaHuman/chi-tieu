@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="ban.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; overscroll-behavior: none;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
@@ -50,14 +51,10 @@
   <button class="phu" id="doiMa">Nhập lại mã truy cập</button>
 </div></div>
 <script>
-  // Trang khởi động: nhúng web app Apps Script để Google không hiện dải cảnh báo phía trên và để
-  // trang tự đặt thanh trạng thái, biểu tượng, tên trên màn hình chính.
+  // Trang khởi động. Mặc định chuyển sang app.html: app chạy thẳng trên trang này, lưu sẵn trong máy (sw.js) nên mở
+  // ngay, dữ liệu đồng bộ ngầm với Apps Script. ?khung=1: cách cũ, nhúng web app Apps Script /exec?app=1 vào iframe.
   // Không chứa token: token lấy từ #t=… (chỉ trên máy, không gửi lên mạng) hoặc nhập một lần, lưu localStorage.
-  var BAN = {
-    chinh: 'AKfycbxr1qDWI8xkORE3XH63_-xVXZ0UOHsQvN3T2O0q5WVeMoTvZt97KfAvrHU-K2O813yu',   // /exec — bản dùng hằng ngày
-    thu: 'AKfycbwAByBfOIFRESvufGPYbB4bgJbXgrmB1kx5HBnFLm63hRZ_4U3gC_G_iyE1n2-hJ84M',    // bản thử: chỉ khi mở với ?thu=1
-  };
-  var KHOA = 'chiTieu.token';
+  var BAN = CHI_TIEU_BAN, KHOA = CHI_TIEU_KHOA;
   var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
   function doc(k) { try { return localStorage.getItem(k || KHOA) || ''; } catch (e) { return ''; } }
   function luu(t, k) { try { localStorage.setItem(k || KHOA, t); } catch (e) { /* chế độ riêng tư */ } }
@@ -68,7 +65,13 @@
   if (q.has('doima')) { try { localStorage.removeItem(KHOA); } catch (e) {} }
   var token = h.get('t') || doc();
   if (h.get('t')) luu(h.get('t'));
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   function mo(t) {
+    if (q.get('khung') !== '1') {   // giữ ?nhanh=1, ?thu=1 cho app.html
+      var qs = new URLSearchParams(location.search); qs.delete('doima');
+      location.replace('app.html' + (String(qs) ? '?' + qs : ''));
+      return;
+    }
     var f = document.createElement('iframe');
     f.src = 'https://script.google.com/macros/s/' + ban + '/exec?app=1&token=' + encodeURIComponent(t)
       + (q.get('nhanh') === '1' ? '&nhanh=1' : '');   // biểu tượng thứ hai "Chi nhanh": mở thẳng Nhập nhanh
