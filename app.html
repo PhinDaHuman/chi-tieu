@@ -452,7 +452,7 @@
           } else if (w in SO) {
             if (w1 === 'mươi') {
               if (w2 in SO && w2 !== 'không') { ra.push('' + SO[w] + SO[w2]); n += 3; } else { ra.push(SO[w] + '0'); n += 2; }
-            } else if (w !== 'không' && (w1 === 'lăm' || w1 === 'mốt')) { ra.push('' + SO[w] + SO[w1]); n += 2; }
+            } else if (w !== 'không' && (w1 === 'lăm' || w1 === 'mốt' || w1 === 'tư')) { ra.push('' + SO[w] + SO[w1]); n += 2; }
             else { ra.push('' + SO[w]); n++; }
           } else n++;
         }
@@ -461,6 +461,12 @@
       }
       return x;
     })(s);
+    // chữ số lẫn chữ: "5 lăm" → 55, "6 2 tư" → 6 24, "4 mươi 5" → 45, "4 mươi" → 40, "4 mười lăm" → 4 15 (số 1–2
+    // chữ số, không tận cùng 0, nên "200 tư vấn" giữ nguyên)
+    var LE = { 'lăm': 5, 'tư': 4, 'mốt': 1 }, ra_ = function (w) { w = w.toLowerCase(); return w in LE ? LE[w] : w; };
+    s = s.replace(/(^|[^\d.,])([1-9])[\s-]+(mười|mươi)(?:[\s-]+([1-9]|lăm|tư|mốt))?(?=$|[\s,.;:!?])/i,
+      function (_, a, b, m, c) { return a + b + (m.toLowerCase() === 'mười' ? ' 1' : '') + (c ? ra_(c) : '0'); })
+      .replace(/(^|[^\d.,])(\d?[1-9])[\s-]+(lăm|tư|mốt)(?=$|[\s,.;:!?])/i, function (_, a, b, c) { return a + b + ra_(c); });
     var kd = function (x) {   // bỏ dấu từng ký tự, giữ nguyên độ dài để cắt chuỗi gốc theo vị trí
       return x.split('').map(function (c) {
         return c === 'đ' || c === 'Đ' ? 'd' : c.normalize('NFD').charAt(0).toLowerCase();
